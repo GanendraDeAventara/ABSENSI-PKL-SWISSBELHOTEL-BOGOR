@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Absensi Kehadiran PKL Swiss-Belhotel Bogor</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+body{
+    background:linear-gradient(135deg,#1e3c72,#2a5298);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow-x:hidden;
+}
+
+.container{
+    background:rgba(255,255,255,0.1);
+    backdrop-filter:blur(20px);
+    border-radius:20px;
+    padding:40px;
+    width:90%;
+    max-width:600px;
+    color:white;
+    box-shadow:0 20px 40px rgba(0,0,0,0.3);
+    animation:fadeIn 1s ease;
+}
+
+@keyframes fadeIn{
+    from{opacity:0; transform:translateY(20px);}
+    to{opacity:1; transform:translateY(0);}
+}
+
+.logo{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+.logo img{
+    width:120px;
+}
+
+h1{
+    text-align:center;
+    font-size:22px;
+    margin-bottom:20px;
+    font-weight:600;
+}
+
+.clock{
+    text-align:center;
+    font-size:18px;
+    margin-bottom:30px;
+}
+
+select, button{
+    width:100%;
+    padding:12px;
+    margin-bottom:15px;
+    border:none;
+    border-radius:12px;
+    font-size:14px;
+}
+
+select{
+    background:white;
+    color:black;
+}
+
+button{
+    background:#00c6ff;
+    color:white;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+button:hover{
+    transform:scale(1.05);
+    background:#0072ff;
+}
+
+.status{
+    margin-top:20px;
+    text-align:center;
+    font-weight:600;
+}
+
+.history{
+    margin-top:25px;
+    max-height:200px;
+    overflow-y:auto;
+    background:rgba(255,255,255,0.1);
+    padding:15px;
+    border-radius:10px;
+}
+
+.history-item{
+    font-size:13px;
+    margin-bottom:8px;
+    border-bottom:1px solid rgba(255,255,255,0.2);
+    padding-bottom:5px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="logo">
+    <img src="SBBO Vertical logo International.png" alt="Logo Swiss-Belhotel">
+</div>
+
+<h1>Absensi Kehadiran PKL Swiss-Belhotel Bogor</h1>
+
+<div class="clock" id="clock"></div>
+
+<select id="name">
+    <option value="">Pilih Nama</option>
+    <option>Iis Pujawati</option>
+    <option>Bunga Laila Andini</option>
+    <option>Muhammad Rasya Ar-Raafi</option>
+</select>
+
+<select id="status">
+    <option value="">Pilih Status</option>
+    <option>Hadir</option>
+    <option>Izin</option>
+    <option>Sakit</option>
+</select>
+
+<button onclick="submitAbsensi()">Kirim Absensi</button>
+
+<div class="status" id="message"></div>
+
+<div class="history" id="history"></div>
+
+</div>
+
+<script>
+
+function updateClock(){
+    const now = new Date();
+    const time = now.toLocaleTimeString('id-ID');
+    const date = now.toLocaleDateString('id-ID');
+    document.getElementById("clock").innerHTML = `${date} | ${time}`;
+}
+setInterval(updateClock,1000);
+updateClock();
+
+// FUNGSI BARU UNTUK WHATSAPP
+function sendToWhatsApp(name, status, time) {
+    const phoneNumber = "6283164167342"; 
+    const message = `*ABSENSI PKL SWISS-BELHOTEL BOGOR*%0A` +
+                    `------------------------------------%0A` +
+                    `*Nama:* ${name}%0A` +
+                    `*Status:* ${status}%0A` +
+                    `*Waktu:* ${time}%0A` +
+                    `------------------------------------%0A` +
+                    `_Sent via Attendance Web App_`;
+
+    const whatsappURL = `https://wa.me/${phoneNumber}?text=${message}`;
+    
+    // Membuka WhatsApp di tab baru
+    window.open(whatsappURL, '_blank');
+}
+
+function submitAbsensi(){
+    const name = document.getElementById("name").value;
+    const status = document.getElementById("status").value;
+    const message = document.getElementById("message");
+
+    if(!name || !status){
+        message.innerHTML="Lengkapi data terlebih dahulu.";
+        message.style.color="yellow";
+        return;
+    }
+
+    const now = new Date();
+    const formattedTime = now.toLocaleString('id-ID');
+    
+    const data = {
+        name,
+        status,
+        time: formattedTime
+    };
+
+    let records = JSON.parse(localStorage.getItem("absensi")) || [];
+
+    const today = now.toLocaleDateString('id-ID');
+    const already = records.find(r => r.name === name && r.time.includes(today));
+
+    if(already){
+        message.innerHTML="Sudah melakukan absensi hari ini.";
+        message.style.color="orange";
+        return;
+    }
+
+    records.push(data);
+    localStorage.setItem("absensi",JSON.stringify(records));
+
+    message.innerHTML="Absensi berhasil dicatat & Mengirim ke WA...";
+    message.style.color="#00ffcc";
+
+    // Panggil fungsi kirim WhatsApp
+    sendToWhatsApp(name, status, formattedTime);
+
+    renderHistory();
+}
+
+function renderHistory(){
+    const historyDiv = document.getElementById("history");
+    historyDiv.innerHTML="";
+    let records = JSON.parse(localStorage.getItem("absensi")) || [];
+
+    records.slice().reverse().forEach(r=>{
+        const item = document.createElement("div");
+        item.classList.add("history-item");
+        item.innerHTML=`${r.name} - ${r.status} <br><small>${r.time}</small>`;
+        historyDiv.appendChild(item);
+    });
+}
+
+renderHistory();
+
+</script>
+
+</body>
+</html>
